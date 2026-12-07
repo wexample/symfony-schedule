@@ -1,0 +1,15 @@
+framework:
+  messenger:
+    transports:
+      sync: 'sync://'
+
+services:
+  _defaults:
+    autowire: true
+    autoconfigure: true
+    public: true
+  Wexample\SymfonySchedule\Tests\Fixtures\App\FixtureSchedule: ~
+  test.schedule_registry:
+    alias: Wexample\SymfonySchedule\Service\ScheduleRegistry
+  test.scheduled_run_repository:
+    alias: Wexample\SymfonySchedule\Repository\ScheduledRunRepository

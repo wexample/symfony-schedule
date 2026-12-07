@@ -1,0 +1,17 @@
+## Installation
+
+Register `Wexample\SymfonySchedule\WexampleSymfonyScheduleBundle` in `config/bundles.php`, then generate and run the migration: the bundle maps one table, `schedule_run`.
+
+## What it records
+
+{{ path("src/EventSubscriber/ScheduledRunSubscriber.php") }} listens to the Messenger worker. A message carrying the Scheduler's `ScheduledStamp` is a run: it opens as the worker takes it (`running`) and closes when it is handled (`succeeded`) or fails (`failed`, with the exception the handler threw). Messages the Scheduler did not send are left alone. A run is written through the connection ({{ path("src/Service/ScheduledRunService.php") }}), never through the entity manager the handler uses.
+
+A task is known by its schedule's name and the id the Scheduler gives its recurring message, which stays the same as long as its trigger and its message do.
+
+## Reading the tasks
+
+```php
+$registry->getTasks(); // array<string, ScheduledTask>, keyed "<schedule>:<task id>"
+```
+
+{{ path("src/Service/ScheduleRegistry.php") }} reads every schedule provider the way `debug:scheduler` does — the application's own and the `default` one gathering the bundles' periodic tasks — and gives each task its label, its trigger, its next run and its last run. {{ path("src/Repository/ScheduledRunRepository.php") }} gives the latest runs, of all tasks or of one.
