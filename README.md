@@ -1,6 +1,6 @@
 # symfony-schedule
 
-Version: 2.0.0
+Version: 2.0.1
 
 What the Symfony Scheduler runs, made visible: every recurring task with its next run, and each run kept — when, how long, how it ended
 
