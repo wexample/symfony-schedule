@@ -36,3 +36,13 @@ final readonly class RecordPortfolioTask
 ```
 
 The Scheduler gathers it into the `default` schedule; its runs are kept under `@App\Task\RecordPortfolioTask`, the method left out for an invokable task. A task at a time of day takes a daily period from that time — `#[AsPeriodicTask(frequency: '1 day', from: '2026-01-01 01:30:00 UTC')]` —: `#[AsCronTask]` asks for `dragonmantank/cron-expression` besides. An application wanting the `default` schedule stateful — a run missed while the worker was down made once on its return — declares it once, in an `#[AsSchedule]` provider holding the settings and no task.
+
+## How long the runs are kept
+
+For good, unless the application has `symfony-retention`: the runs are then one of its policies, `schedule_runs`, and expire a month after they started — one still running is left alone, since a run begun long ago and never ended is news.
+
+```yaml
+wexample_symfony_retention:
+  policies:
+    schedule_runs: P90D     # or `forever`
+```

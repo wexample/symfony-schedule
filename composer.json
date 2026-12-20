@@ -31,7 +31,11 @@
   },
   "require-dev": {
     "phpunit/phpunit": "^13",
-    "wexample/symfony-testing": "*"
+    "wexample/symfony-testing": "*",
+    "wexample/symfony-retention": ">=1.0.1"
+  },
+  "suggest": {
+    "wexample/symfony-retention": "To let the runs expire: without it they are kept for good."
   },
   "repositories": [
     {

@@ -19,6 +19,7 @@ use Symfony\Contracts\EventDispatcher\EventDispatcherInterface;
 use Wexample\SymfonySchedule\Class\ScheduledTask;
 use Wexample\SymfonySchedule\Enum\ScheduledRunStatus;
 use Wexample\SymfonySchedule\Repository\ScheduledRunRepository;
+use Wexample\SymfonySchedule\Service\ScheduledRunRetentionPolicy;
 use Wexample\SymfonySchedule\Service\ScheduleRegistry;
 use Wexample\SymfonySchedule\Tests\Fixtures\App\Message\NightlyImportMessage;
 
@@ -83,6 +84,11 @@ class ScheduledRunTest extends KernelTestCase
 
         $this->assertSame(ScheduledRunStatus::FAILED, $run->getStatus());
         $this->assertSame(RuntimeException::class.': Feed unreachable.', $run->getError());
+    }
+
+    public function testWithoutSymfonyRetentionTheApplicationBuildsAndTheRunsAreKept(): void
+    {
+        $this->assertFalse(self::getContainer()->has(ScheduledRunRetentionPolicy::class));
     }
 
     public function testAMessageTheSchedulerDidNotSendIsNotARun(): void
