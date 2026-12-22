@@ -1,7 +1,7 @@
 {
   "name": "wexample/symfony-schedule",
   "description": "What the Symfony Scheduler runs, made visible: every recurring task with its next run, and each run kept — when, how long, how it ended",
-  "version": "2.0.1",
+  "version": "3.0.0",
   "type": "library",
   "license": "MIT",
   "autoload": {
@@ -28,7 +28,7 @@
     "symfony/scheduler": "^7.4 || ^8.0",
     "symfony/uid": "^7.4 || ^8.0",
     "wexample/symfony-helpers": ">=20.0.0",
-    "wexample/symfony-retention": ">=1.0.1"
+    "wexample/symfony-retention": ">=2.0.0"
   },
   "require-dev": {
     "phpunit/phpunit": "^13",
