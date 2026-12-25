@@ -86,6 +86,28 @@ class ScheduledRunTest extends KernelTestCase
         $this->assertSame(RuntimeException::class.': Feed unreachable.', $run->getError());
     }
 
+    public function testARunIsDatedAtTheInstantItRanWhereverTheServerStands(): void
+    {
+        $now = time();
+        $envelope = $this->receive();
+        $this->dispatcher->dispatch(new WorkerMessageHandledEvent($envelope, 'scheduler_fixture'));
+
+        // Read again as a server east of UTC reads it.
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $own = date_default_timezone_get();
+        date_default_timezone_set('Pacific/Kiritimati');
+
+        try {
+            $run = $this->runs->findRecent(1)[0];
+        } finally {
+            date_default_timezone_set($own);
+        }
+
+        foreach ([$run->getTriggeredAt(), $run->getStartedAt(), $run->getFinishedAt()] as $date) {
+            $this->assertEqualsWithDelta($now, $date->getTimestamp(), 60);
+        }
+    }
+
     public function testWithoutSymfonyRetentionTheApplicationBuildsAndTheRunsAreKept(): void
     {
         $this->assertFalse(self::getContainer()->has(ScheduledRunRetentionPolicy::class));

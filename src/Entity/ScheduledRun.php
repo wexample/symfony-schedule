@@ -3,6 +3,7 @@
 namespace Wexample\SymfonySchedule\Entity;
 
 use DateTimeImmutable;
+use DateTimeZone;
 use Doctrine\DBAL\Types\Types;
 use Doctrine\ORM\Mapping as ORM;
 use Wexample\SymfonyHelpers\Entity\AbstractEntity;
@@ -84,17 +85,17 @@ class ScheduledRun extends AbstractEntity
 
     public function getTriggeredAt(): DateTimeImmutable
     {
-        return $this->triggeredAt;
+        return self::inUtc($this->triggeredAt);
     }
 
     public function getStartedAt(): DateTimeImmutable
     {
-        return $this->startedAt;
+        return self::inUtc($this->startedAt);
     }
 
     public function getFinishedAt(): ?DateTimeImmutable
     {
-        return $this->finishedAt;
+        return null === $this->finishedAt ? null : self::inUtc($this->finishedAt);
     }
 
     public function getDurationMs(): ?int
@@ -110,5 +111,14 @@ class ScheduledRun extends AbstractEntity
     public function getError(): ?string
     {
         return $this->error;
+    }
+
+    /**
+     * Written in UTC, read back by Doctrine in the server's own zone: the same
+     * wall time, said in UTC again.
+     */
+    private static function inUtc(DateTimeImmutable $date): DateTimeImmutable
+    {
+        return new DateTimeImmutable($date->format('Y-m-d H:i:s.u'), new DateTimeZone('UTC'));
     }
 }
