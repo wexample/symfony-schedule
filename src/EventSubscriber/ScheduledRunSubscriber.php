@@ -2,6 +2,8 @@
 
 namespace Wexample\SymfonySchedule\EventSubscriber;
 
+use Doctrine\DBAL\Exception as DbalException;
+use Psr\Log\LoggerInterface;
 use Symfony\Component\EventDispatcher\EventSubscriberInterface;
 use Symfony\Component\Messenger\Envelope;
 use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
@@ -23,6 +25,7 @@ class ScheduledRunSubscriber implements EventSubscriberInterface
 {
     public function __construct(
         private readonly ScheduledRunService $runs,
+        private readonly ?LoggerInterface $logger = null,
     ) {
     }
 
@@ -44,10 +47,21 @@ class ScheduledRunSubscriber implements EventSubscriberInterface
         }
 
         $startedAt = microtime(true);
-        $runId = $this->runs->start(
-            $scheduled->messageContext,
-            ScheduleHelper::describeMessage($event->getEnvelope()->getMessage())
-        );
+        $label = ScheduleHelper::describeMessage($event->getEnvelope()->getMessage());
+
+        try {
+            $runId = $this->runs->start($scheduled->messageContext, $label);
+        } catch (DbalException $exception) {
+            // The database failing here — a connection dropped while the
+            // worker idled, a table not migrated yet — must not keep the task
+            // from running: it runs unrecorded, and the log says why.
+            $this->logger?->error('The run of {task} could not be recorded: {reason}', [
+                'task' => $label,
+                'reason' => $exception->getMessage(),
+            ]);
+
+            return;
+        }
 
         $event->addStamps(new ScheduledRunStamp($runId, $startedAt));
     }
@@ -77,10 +91,18 @@ class ScheduledRunSubscriber implements EventSubscriberInterface
             $throwable = reset($wrapped);
         }
 
-        $this->runs->finish(
-            $stamp->runId,
-            $stamp->startedAt,
-            $throwable ? $throwable::class.': '.$throwable->getMessage() : null
-        );
+        try {
+            $this->runs->finish(
+                $stamp->runId,
+                $stamp->startedAt,
+                $throwable ? $throwable::class.': '.$throwable->getMessage() : null
+            );
+        } catch (DbalException $exception) {
+            // The task is over, whatever became of it: only its record fails.
+            $this->logger?->error('The end of the run {run} could not be recorded: {reason}', [
+                'run' => $stamp->runId,
+                'reason' => $exception->getMessage(),
+            ]);
+        }
     }
 }
