@@ -5,6 +5,7 @@ namespace Wexample\SymfonySchedule\Tests\Integration;
 use DateTimeImmutable;
 use Doctrine\ORM\EntityManagerInterface;
 use Doctrine\ORM\Tools\SchemaTool;
+use PHPUnit\Framework\Attributes\DataProvider;
 use RuntimeException;
 use Symfony\Bundle\FrameworkBundle\Test\KernelTestCase;
 use Symfony\Component\Messenger\Envelope;
@@ -12,6 +13,7 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Scheduler\Generator\MessageContext;
 use Symfony\Component\Scheduler\Messenger\ScheduledStamp;
 use Symfony\Component\Scheduler\Trigger\PeriodicalTrigger;
@@ -69,6 +71,30 @@ class ScheduledRunTest extends KernelTestCase
         $this->assertNotNull($run->getFinishedAt());
         $this->assertGreaterThanOrEqual(0, $run->getDurationMs());
         $this->assertNull($run->getError());
+        $this->assertNull($run->getOutcome());
+    }
+
+    /**
+     * @return iterable<string, array{mixed, string|null}> what the task answered, what is kept of it
+     */
+    public static function provideAnswers(): iterable
+    {
+        yield 'a text' => ['12 reports, 36 values', '12 reports, 36 values'];
+        yield 'an empty one' => ['', null];
+        yield 'something else' => [['reports' => 12], null];
+    }
+
+    #[DataProvider('provideAnswers')]
+    public function testATaskThatAnswersATextSaysByItWhatItDid(
+        mixed $answer,
+        ?string $expected,
+    ): void {
+        $envelope = $this->receive()->with(new HandledStamp($answer, 'the nightly import'));
+        $this->dispatcher->dispatch(new WorkerMessageHandledEvent($envelope, 'scheduler_fixture'));
+
+        // What the worker wrote through the connection, read again.
+        self::getContainer()->get(EntityManagerInterface::class)->clear();
+        $this->assertSame($expected, $this->runs->findRecent(1)[0]->getOutcome());
     }
 
     public function testAFailedRunKeepsWhatTheHandlerThrew(): void

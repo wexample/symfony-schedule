@@ -22,8 +22,8 @@ use Wexample\SymfonySchedule\Enum\ScheduledRunStatus;
  */
 class ScheduledRunService
 {
-    /** An error is kept whole up to this length, which no column has to argue with. */
-    private const int ERROR_MAX_LENGTH = 4000;
+    /** An error, an outcome is kept whole up to this length, which no column has to argue with. */
+    private const int TEXT_MAX_LENGTH = 4000;
 
     public function __construct(
         private readonly EntityManagerInterface $entityManager,
@@ -62,10 +62,15 @@ class ScheduledRunService
         return (string) $id;
     }
 
+    /**
+     * @param string|null $error   why it failed; it succeeded when null
+     * @param string|null $outcome what it says it did
+     */
     public function finish(
         string $runId,
         float $startedAt,
         ?string $error = null,
+        ?string $outcome = null,
     ): void {
         $metadata = $this->entityManager->getClassMetadata(ScheduledRun::class);
         $column = $metadata->getColumnName(...);
@@ -76,7 +81,8 @@ class ScheduledRunService
                 $column('finishedAt') => $this->now(),
                 $column('durationMs') => (int) round((microtime(true) - $startedAt) * 1000),
                 $column('status') => (null === $error ? ScheduledRunStatus::SUCCEEDED : ScheduledRunStatus::FAILED)->value,
-                $column('error') => null === $error ? null : mb_substr($error, 0, self::ERROR_MAX_LENGTH),
+                $column('error') => null === $error ? null : mb_substr($error, 0, self::TEXT_MAX_LENGTH),
+                $column('outcome') => null === $outcome ? null : mb_substr($outcome, 0, self::TEXT_MAX_LENGTH),
             ],
             [$column('id') => $runId],
             [

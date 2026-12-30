@@ -4,7 +4,7 @@ Register `Wexample\SymfonySchedule\WexampleSymfonyScheduleBundle` in `config/bun
 
 ## What it records
 
-{{ path("src/EventSubscriber/ScheduledRunSubscriber.php") }} listens to the Messenger worker. A message carrying the Scheduler's `ScheduledStamp` is a run: it opens as the worker takes it (`running`) and closes when it is handled (`succeeded`) or fails (`failed`, with the exception the handler threw). Messages the Scheduler did not send are left alone. A run is written through the connection ({{ path("src/Service/ScheduledRunService.php") }}), never through the entity manager the handler uses.
+{{ path("src/EventSubscriber/ScheduledRunSubscriber.php") }} listens to the Messenger worker. A message carrying the Scheduler's `ScheduledStamp` is a run: it opens as the worker takes it (`running`) and closes when it is handled (`succeeded`) or fails (`failed`, with the exception the handler threw). Messages the Scheduler did not send are left alone. A task that answers a text — `12 reports, 36 values` — says by it what it did: the run keeps it as its outcome. A run is written through the connection ({{ path("src/Service/ScheduledRunService.php") }}), never through the entity manager the handler uses.
 
 A task is known by its schedule's name and the id the Scheduler gives its recurring message, which stays the same as long as its trigger and its message do.
 

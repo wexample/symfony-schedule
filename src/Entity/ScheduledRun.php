@@ -68,6 +68,12 @@ class ScheduledRun extends AbstractEntity
     #[ORM\Column(type: Types::TEXT, nullable: true)]
     private ?string $error = null;
 
+    /**
+     * What it did, for a task that answers a text: what an import brought.
+     */
+    #[ORM\Column(type: Types::TEXT, nullable: true)]
+    private ?string $outcome = null;
+
     public function getScheduleName(): string
     {
         return $this->scheduleName;
@@ -111,6 +117,11 @@ class ScheduledRun extends AbstractEntity
     public function getError(): ?string
     {
         return $this->error;
+    }
+
+    public function getOutcome(): ?string
+    {
+        return $this->outcome;
     }
 
     /**

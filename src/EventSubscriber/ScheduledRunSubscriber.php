@@ -10,6 +10,7 @@ use Symfony\Component\Messenger\Event\WorkerMessageFailedEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageHandledEvent;
 use Symfony\Component\Messenger\Event\WorkerMessageReceivedEvent;
 use Symfony\Component\Messenger\Exception\HandlerFailedException;
+use Symfony\Component\Messenger\Stamp\HandledStamp;
 use Symfony\Component\Scheduler\Messenger\ScheduledStamp;
 use Throwable;
 use Wexample\SymfonySchedule\Class\ScheduledRunStamp;
@@ -19,7 +20,8 @@ use Wexample\SymfonySchedule\Service\ScheduledRunService;
 /**
  * Every message the Scheduler hands the worker carries a ScheduledStamp: that is
  * what tells a run from any other message. The run opens as the worker takes
- * it, and closes when it is handled or fails — nothing for a task to call.
+ * it, and closes when it is handled or fails — nothing for a task to call. One
+ * that answers a text says by it what it did.
  */
 class ScheduledRunSubscriber implements EventSubscriberInterface
 {
@@ -68,7 +70,9 @@ class ScheduledRunSubscriber implements EventSubscriberInterface
 
     public function onHandled(WorkerMessageHandledEvent $event): void
     {
-        $this->finish($event->getEnvelope());
+        $answer = $event->getEnvelope()->last(HandledStamp::class)?->getResult();
+
+        $this->finish($event->getEnvelope(), outcome: is_string($answer) && '' !== $answer ? $answer : null);
     }
 
     public function onFailed(WorkerMessageFailedEvent $event): void
@@ -79,6 +83,7 @@ class ScheduledRunSubscriber implements EventSubscriberInterface
     private function finish(
         Envelope $envelope,
         ?Throwable $throwable = null,
+        ?string $outcome = null,
     ): void {
         $stamp = $envelope->last(ScheduledRunStamp::class);
 
@@ -95,7 +100,8 @@ class ScheduledRunSubscriber implements EventSubscriberInterface
             $this->runs->finish(
                 $stamp->runId,
                 $stamp->startedAt,
-                $throwable ? $throwable::class.': '.$throwable->getMessage() : null
+                $throwable ? $throwable::class.': '.$throwable->getMessage() : null,
+                $outcome
             );
         } catch (DbalException $exception) {
             // The task is over, whatever became of it: only its record fails.
